@@ -1,0 +1,44 @@
+@startuml
+title Архітектура корпоративного застосунку (React + Node.js + WebRTC)
+
+package "Frontend (React.js)" {
+    class AppController {
+        +init()
+    }
+
+    class ChatComponent {
+        -messages: List<Message>
+        +render()
+        +sendMessage()
+    }
+
+    class VideoConferenceComponent {
+        -localStream: MediaStream
+        -remoteStreams: Map<String, MediaStream>
+        +startCall()
+        +toggleMic()
+        +shareScreen()
+    }
+
+    class WebRTCClient {
+        -peerConnection: RTCPeerConnection
+        +createOffer()
+        +handleAnswer()
+        +addIceCandidate()
+    }
+}
+
+package "Backend (Node.js/NestJS)" {
+    class SignalingServer {
+      +broadcast(event: String, data: Object)
+    }
+    class ChatService
+    class MeetingService
+}
+
+AppController --> ChatComponent
+AppController --> VideoConferenceComponent
+VideoConferenceComponent --> WebRTCClient
+WebRTCClient ..> SignalingServer : signaling via Socket.io
+ChatService --> MeetingService
+@enduml

@@ -1,0 +1,33 @@
+@startuml
+title Діаграма використання корпоративного месенджера
+
+left to right direction
+
+actor "Користувач" as User
+actor "Організатор" as Organizer
+
+rectangle "Система корпоративного спілкування" {
+  usecase "Увійти в систему" as UC_Login
+  usecase "Надіслати повідомлення" as UC_SendMsg
+  usecase "Надіслати файл" as UC_UploadFile
+  usecase "Приєднатися до зустрічі" as UC_JoinMeeting
+  usecase "Демонструвати екран" as UC_ScreenShare
+  usecase "Запланувати зустріч" as UC_Schedule
+  usecase "Запросити учасників" as UC_Invite
+  usecase "Записати зустріч" as UC_Record
+}
+
+User --> UC_Login
+User --> UC_SendMsg
+User --> UC_UploadFile
+User --> UC_JoinMeeting
+User --> UC_ScreenShare
+
+Organizer --|> User
+Organizer --> UC_Schedule
+Organizer --> UC_Invite
+Organizer --> UC_Record
+
+UC_Schedule ..> UC_Invite : <<include>>
+UC_Record ..> UC_JoinMeeting : <<extend>>
+@enduml
