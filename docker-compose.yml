@@ -1,6 +1,42 @@
-version: "3.9"
-
 services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: teamsanalog-backend
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      JWT_SECRET: dev-secret
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: teamsanalog
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      MINIO_ENDPOINT: minio
+      MINIO_PORT: 9000
+      MINIO_USE_SSL: "false"
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin
+      MINIO_BUCKET: corporate-files
+      MINIO_PUBLIC_BASE: http://localhost:9000
+      APP_BASE_URL: http://localhost:5173
+      SMTP_HOST: ""
+      SMTP_PORT: 587
+      SMTP_USER: ""
+      SMTP_PASS: ""
+      SMTP_FROM: noreply@localhost
+      FFMPEG_PATH: ffmpeg
+    depends_on:
+      - postgres
+      - redis
+      - minio
+    ports:
+      - "3001:3001"
+    restart: unless-stopped
+
   postgres:
     image: postgres:16
     container_name: teamsanalog-postgres

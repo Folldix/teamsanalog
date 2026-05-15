@@ -1,10 +1,11 @@
-import { Injectable, OnModuleInit } from "@nestjs/common";
+import { Injectable, Logger, OnModuleInit } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Client } from "minio";
 import { randomUUID } from "crypto";
 
 @Injectable()
 export class FilesService implements OnModuleInit {
+  private readonly logger = new Logger(FilesService.name);
   private readonly minioClient: Client;
   private readonly bucketName: string;
 
@@ -20,6 +21,24 @@ export class FilesService implements OnModuleInit {
   }
 
   async onModuleInit() {
+    await this.ensureBucketWithRetry();
+  }
+
+  private async ensureBucketWithRetry(attempt = 1): Promise<void> {
+    try {
+      await this.ensureBucket();
+    } catch (error) {
+      if (attempt >= 10) {
+        throw error;
+      }
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.warn(`MinIO is not ready yet, retrying bucket setup (${attempt}/10): ${message}`);
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      await this.ensureBucketWithRetry(attempt + 1);
+    }
+  }
+
+  private async ensureBucket() {
     const exists = await this.minioClient.bucketExists(this.bucketName);
     if (!exists) {
       await this.minioClient.makeBucket(this.bucketName, "us-east-1");
