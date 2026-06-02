@@ -2,6 +2,7 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  JoinColumn,
   ManyToOne,
   PrimaryGeneratedColumn,
 } from "typeorm";
@@ -29,8 +30,10 @@ export class ChatMessageEntity {
   createdAt!: Date;
 
   @ManyToOne(() => ChatRoomEntity, (chat) => chat.messages, { onDelete: "CASCADE" })
+  @JoinColumn({ name: "chat_id" })
   chat!: ChatRoomEntity;
 
   @ManyToOne(() => UserEntity, (user) => user.messages, { onDelete: "CASCADE" })
+  @JoinColumn({ name: "sender_id" })
   sender!: UserEntity;
 }

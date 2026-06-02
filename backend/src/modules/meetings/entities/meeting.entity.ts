@@ -36,6 +36,10 @@ export class MeetingEntity {
   @Column({ name: "is_recorded", default: false })
   isRecorded!: boolean;
 
+  /** Дозволити приєднання незапрошеним за кодом (invite_token). */
+  @Column({ name: "allow_open_join", default: true })
+  allowOpenJoin!: boolean;
+
   @Column({ name: "creator_id", type: "uuid" })
   creatorId!: string;
 

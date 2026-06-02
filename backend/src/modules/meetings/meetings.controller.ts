@@ -1,18 +1,18 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseUUIDPipe,
-  Patch,
   Post,
   Req,
   UseGuards,
 } from "@nestjs/common";
 import { Request } from "express";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
+import { JoinByCodeDto } from "./dto/join-by-code.dto";
 import { ScheduleMeetingDto } from "./dto/schedule-meeting.dto";
-import { UpdateParticipantRoleDto } from "./dto/update-participant-role.dto";
 import { MeetingRecordingService } from "./meeting-recording.service";
 import { MeetingsService } from "./meetings.service";
 
@@ -37,9 +37,21 @@ export class MeetingsController {
     return this.meetingsService.listForUser(req.user.userId);
   }
 
+  @Post("join-by-code")
+  @UseGuards(JwtAuthGuard)
+  joinByCode(@Req() req: AuthedRequest, @Body() body: JoinByCodeDto) {
+    return this.meetingsService.joinByAccessCode(req.user.userId, body.accessCode);
+  }
+
   @Get("invite/:token")
   invite(@Param("token") token: string) {
     return this.meetingsService.getByInviteToken(token);
+  }
+
+  @Get(":meetingId")
+  @UseGuards(JwtAuthGuard)
+  getOne(@Req() req: AuthedRequest, @Param("meetingId", ParseUUIDPipe) meetingId: string) {
+    return this.meetingsService.getMeetingForUser(meetingId, req.user.userId);
   }
 
   @Get(":meetingId/participants")
@@ -48,15 +60,10 @@ export class MeetingsController {
     return this.meetingsService.getParticipants(meetingId, req.user.userId);
   }
 
-  @Patch(":meetingId/participants/:userId")
+  @Delete(":meetingId")
   @UseGuards(JwtAuthGuard)
-  updateParticipantRole(
-    @Req() req: AuthedRequest,
-    @Param("meetingId", ParseUUIDPipe) meetingId: string,
-    @Param("userId", ParseUUIDPipe) userId: string,
-    @Body() body: UpdateParticipantRoleDto,
-  ) {
-    return this.meetingsService.updateParticipantRole(meetingId, req.user.userId, userId, body.role);
+  remove(@Req() req: AuthedRequest, @Param("meetingId", ParseUUIDPipe) meetingId: string) {
+    return this.meetingsService.removeMeeting(meetingId, req.user.userId);
   }
 
   @Post(":meetingId/recording/start")

@@ -1,4 +1,5 @@
-import { ArrayMaxSize, IsArray, IsBoolean, IsInt, IsString, IsUUID, Matches, MaxLength, Min, MinLength } from "class-validator";
+import { Type } from "class-transformer";
+import { ArrayMaxSize, IsArray, IsBoolean, IsInt, IsOptional, IsString, IsUUID, Matches, MaxLength, Min, MinLength } from "class-validator";
 
 /** Локальний час без зміщення (інтерпретується в `timezone`). Наприклад 2026-04-15T14:30:00 */
 export class ScheduleMeetingDto {
@@ -15,6 +16,7 @@ export class ScheduleMeetingDto {
   @MaxLength(64)
   timezone!: string;
 
+  @Type(() => Number)
   @IsInt()
   @Min(15)
   durationMinutes!: number;
@@ -22,8 +24,12 @@ export class ScheduleMeetingDto {
   @IsBoolean()
   isRecorded!: boolean;
 
+  @IsBoolean()
+  allowOpenJoin!: boolean;
+
+  @IsOptional()
   @IsArray()
   @ArrayMaxSize(29)
   @IsUUID("4", { each: true })
-  invitedUserIds!: string[];
+  invitedUserIds: string[] = [];
 }

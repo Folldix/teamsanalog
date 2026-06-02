@@ -7,7 +7,6 @@ import {
 } from "@nestjs/websockets";
 import { Server, Socket } from "socket.io";
 import { JoinRoomDto } from "./dto/join-room.dto";
-import { ModeratorMuteDto } from "./dto/moderator-mute.dto";
 import { MeetingsService } from "./meetings.service";
 
 type SignalPayload = {
@@ -26,11 +25,22 @@ export class MeetingsGateway {
 
   @SubscribeMessage("join-room")
   async joinRoom(@MessageBody() body: JoinRoomDto, @ConnectedSocket() client: Socket) {
-    const roomState = await this.meetingsService.joinRoomAsync(body.roomId, body.userId, client.id);
+    const roomState = await this.meetingsService.joinRoomAsync(
+      body.roomId,
+      body.userId,
+      client.id,
+      body.accessCode,
+    );
     if (!roomState.ok) {
       client.emit("room-error", { message: roomState.message });
       return;
     }
+
+    for (const socketId of roomState.displacedSocketIds) {
+      this.server.to(body.roomId).emit("participant-left", { socketId, userId: body.userId });
+      this.server.sockets.sockets.get(socketId)?.disconnect(true);
+    }
+
     client.join(body.roomId);
     client.data.roomId = body.roomId;
     client.data.userId = body.userId;
@@ -45,28 +55,6 @@ export class MeetingsGateway {
       socketId: client.id,
       userId: body.userId,
       role: roomState.role,
-    });
-  }
-
-  @SubscribeMessage("moderator-mute")
-  moderatorMute(@MessageBody() body: ModeratorMuteDto, @ConnectedSocket() client: Socket) {
-    const actorUserId = client.data.userId as string | undefined;
-    if (!actorUserId) {
-      client.emit("moderator-error", { message: "Not joined" });
-      return;
-    }
-    const result = this.meetingsService.moderatorMute(body.roomId, actorUserId, body.targetUserId);
-    if (!result.ok) {
-      client.emit("moderator-error", { message: result.message });
-      return;
-    }
-    for (const sid of result.targetSocketIds) {
-      this.server.to(sid).emit("force-mute", { roomId: body.roomId });
-    }
-    this.server.to(body.roomId).emit("participant-muted", {
-      roomId: body.roomId,
-      targetUserId: body.targetUserId,
-      byUserId: actorUserId,
     });
   }
 

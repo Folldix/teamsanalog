@@ -21,6 +21,38 @@ export class ChatService {
     private readonly usersRepository: Repository<UserEntity>,
   ) {}
 
+  private serializePublicUser(user?: UserEntity | null) {
+    return user ? { id: user.id, name: user.name, email: user.email } : undefined;
+  }
+
+  private serializeMessage(message: ChatMessageEntity) {
+    return {
+      id: message.id,
+      chatId: message.chatId,
+      senderId: message.senderId,
+      content: message.content,
+      fileUrl: message.fileUrl,
+      createdAt: message.createdAt,
+      sender: this.serializePublicUser(message.sender),
+    };
+  }
+
+  private serializeChat(chat: ChatRoomEntity) {
+    return {
+      id: chat.id,
+      type: chat.type,
+      title: chat.title,
+      createdAt: chat.createdAt,
+      updatedAt: chat.updatedAt,
+      participants: chat.participants?.map((participant) => ({
+        id: participant.id,
+        chatId: participant.chatId,
+        userId: participant.userId,
+        user: this.serializePublicUser(participant.user),
+      })),
+    };
+  }
+
   async createPrivateChat(currentUserId: string, targetUserId: string) {
     if (currentUserId === targetUserId) {
       throw new ForbiddenException("Cannot create private chat with yourself");
@@ -72,13 +104,14 @@ export class ChatService {
   }
 
   async getMyChats(currentUserId: string) {
-    return this.chatsRepository
+    const chats = await this.chatsRepository
       .createQueryBuilder("chat")
       .innerJoin("chat.participants", "participant", "participant.user_id = :userId", { userId: currentUserId })
       .leftJoinAndSelect("chat.participants", "allParticipants")
       .leftJoinAndSelect("allParticipants.user", "participantUser")
       .orderBy("chat.updated_at", "DESC")
       .getMany();
+    return chats.map((chat) => this.serializeChat(chat));
   }
 
   async sendMessage(currentUserId: string, dto: SendMessageDto) {
@@ -97,10 +130,15 @@ export class ChatService {
         fileUrl: dto.fileUrl,
       }),
     );
-    return this.messagesRepository.findOne({
+    await this.chatsRepository.update({ id: dto.chatId }, { updatedAt: new Date() });
+    const saved = await this.messagesRepository.findOne({
       where: { id: message.id },
       relations: { sender: true },
     });
+    if (!saved) {
+      throw new NotFoundException("Message not found");
+    }
+    return this.serializeMessage(saved);
   }
 
   async getChatHistory(currentUserId: string, chatId: string) {
@@ -111,11 +149,12 @@ export class ChatService {
       throw new ForbiddenException("No access to this chat");
     }
 
-    return this.messagesRepository.find({
+    const messages = await this.messagesRepository.find({
       where: { chatId },
       relations: { sender: true },
       order: { createdAt: "ASC" },
       take: 200,
     });
+    return messages.map((message) => this.serializeMessage(message));
   }
 }

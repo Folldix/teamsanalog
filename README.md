@@ -27,7 +27,7 @@
 
 Зараз у бекенді ввімкнено `synchronize: true` (для швидкої розробки), але для стабільного середовища краще вести SQL-міграції.
 
-### 1) Створити БД
+### 1 Створити БД
 
 Якщо використовуєте `docker-compose.yml` з репозиторію:
 
@@ -38,7 +38,7 @@
 
 - `docker exec -it teamsanalog-postgres psql -U teamsanalog -d teamsanalog -c "SELECT current_database();"`
 
-### 2) Застосувати поточну схему
+### 2 Застосувати поточну схему
 
 Поточна схема лежить у `docs/schema.sql`. Застосувати її можна так:
 
@@ -49,7 +49,7 @@
 > - `docker exec -it teamsanalog-postgres psql -U teamsanalog -d teamsanalog -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"`
 > - `docker exec -i teamsanalog-postgres psql -U teamsanalog -d teamsanalog < docs/schema.sql`
 
-### 3) Як правильно робити міграції далі
+### 3 Як правильно робити міграції далі
 
 Рекомендований workflow:
 

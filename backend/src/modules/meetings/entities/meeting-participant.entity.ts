@@ -2,7 +2,7 @@ import { Column, Entity, JoinColumn, ManyToOne, PrimaryColumn } from "typeorm";
 import { UserEntity } from "../../users/entities/user.entity";
 import { MeetingEntity } from "./meeting.entity";
 
-export type MeetingParticipantRole = "admin" | "moderator" | "guest";
+export type MeetingParticipantRole = "admin" | "guest";
 
 @Entity("participants")
 export class MeetingParticipantEntity {

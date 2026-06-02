@@ -1,4 +1,4 @@
-import { IsUUID } from "class-validator";
+import { IsOptional, IsString, IsUUID, MaxLength } from "class-validator";
 
 export class JoinRoomDto {
   /** UUID зустрічі (кімната WebRTC). */
@@ -7,4 +7,10 @@ export class JoinRoomDto {
 
   @IsUUID()
   userId!: string;
+
+  /** Код доступу (invite_token) для незапрошених учасників. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  accessCode?: string;
 }

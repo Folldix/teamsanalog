@@ -41,4 +41,42 @@ export class UsersService {
     if (ids.length === 0) return Promise.resolve([]);
     return this.usersRepository.find({ where: { id: In(ids) } });
   }
+
+  async listPublic(excludeUserId?: string, search?: string) {
+    const qb = this.usersRepository
+      .createQueryBuilder("u")
+      .select(["u.id", "u.name", "u.email"])
+      .orderBy("u.name", "ASC");
+
+    const conditions: string[] = [];
+    const params: Record<string, string> = {};
+
+    if (excludeUserId) {
+      conditions.push("u.id != :excludeUserId");
+      params.excludeUserId = excludeUserId;
+    }
+
+    const rawSearch = search?.trim() ?? "";
+    if (rawSearch) {
+      const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      if (uuidPattern.test(rawSearch)) {
+        conditions.push("u.id = :exactId");
+        params.exactId = rawSearch.toLowerCase();
+      } else {
+        const term = `%${rawSearch.toLowerCase()}%`;
+        const exactEmail = rawSearch.toLowerCase();
+        conditions.push(
+          "(LOWER(u.email) LIKE :term OR LOWER(u.name) LIKE :term OR LOWER(u.email) = :exactEmail OR CAST(u.id AS text) LIKE :term)",
+        );
+        params.term = term;
+        params.exactEmail = exactEmail;
+      }
+    }
+
+    if (conditions.length > 0) {
+      qb.where(conditions.join(" AND "), params);
+    }
+
+    return qb.getMany();
+  }
 }

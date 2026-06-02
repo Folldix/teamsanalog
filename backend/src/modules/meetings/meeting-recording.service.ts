@@ -40,8 +40,8 @@ export class MeetingRecordingService {
 
   private async assertCanManageRecording(meetingId: string, userId: string) {
     const row = await this.participantsRepository.findOne({ where: { meetingId, userId } });
-    if (!row || (row.role !== "admin" && row.role !== "moderator")) {
-      throw new ForbiddenException("Потрібна роль адміністратора або модератора");
+    if (!row || row.role !== "admin") {
+      throw new ForbiddenException("Only meeting admin can manage recording");
     }
   }
 
